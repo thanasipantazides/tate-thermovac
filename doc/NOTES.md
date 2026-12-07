@@ -244,3 +244,19 @@ status after convert: 0b1010010
 status after convert: 0b1010100
 > ch20 got flags:  0b1 value: 18.8779296875
 ```
+
+(I was holding onto CH16 here).
+
+### 7 Dec 2026
+- Changed static IP to **`128.101.218.96`** and connected board to space-physics network.
+  - I can reach it from laptop on eduroam.
+- Installed:
+  - `uv`
+  - `juliaup`
+  - `tree`
+  - `eza`
+  - `sqlite3`
+  - `atop`
+
+- Planning architecture of the display software. There will be a reader Python process that puts data into SQLite. There will be (TBR) a Bonito/WGLMakie process that reads from SQLite and makes a LAN webpage.
+- Have a healthy, working reader script in `soft/sense/read/ltc2983_rd.py`.
