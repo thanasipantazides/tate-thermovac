@@ -1,0 +1,15 @@
+[Unit]
+Description=Read thermistors in thermovac chamber via LTC2983 chip
+After=local-fs.target
+
+[Service]
+Type=simple
+User=spacephysics
+WorkingDirectory=/home/spacephysics/thermovac
+ExecStart=/usr/bin/python -u /home/spacephysics/thermovac/read/ltc2983_rd.py
+Restart=on-failure
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

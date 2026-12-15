@@ -260,3 +260,10 @@ status after convert: 0b1010100
 
 - Planning architecture of the display software. There will be a reader Python process that puts data into SQLite. There will be (TBR) a Bonito/WGLMakie process that reads from SQLite and makes a LAN webpage.
 - Have a healthy, working reader script in `soft/sense/read/ltc2983_rd.py`.
+- Later, found that I can `netcat` between arbitrary ports on two machines on space physics network. Can't get in from the outside, but should be able to host WGLMakie stuff within the network. Good.
+
+### 10 Dec 2026
+- Cleared out a bunch of unused locales data from /usr/share/locale. Now have 1.5 GB free. Most of the eMMC usage is in the Julia folder (1.9 GB), the rest is tied up in /usr installs and in /var/swap.
+
+### 15 Dec 2026
+- Have working services (`systemd`) for writing database and displaying on server (on space physics network `128.101.218.96:3030`).

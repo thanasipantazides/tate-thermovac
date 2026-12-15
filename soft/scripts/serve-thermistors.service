@@ -1,0 +1,15 @@
+[Unit]
+Description=Serve interactive plot of live thermistor data
+After=local-fs.target
+
+[Service]
+Type=simple
+User=spacephysics
+WorkingDirectory=/home/spacephysics/thermovac
+ExecStart=/home/spacephysics/thermovac/.venv/bin/bokeh serve /home/spacephysics/thermovac/display/BokehStripchart.py --address 0.0.0.0 --port 3030
+Restart=on-failure
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

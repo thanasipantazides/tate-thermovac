@@ -2,12 +2,13 @@ import sqlite3
 
 from math import nan
 
+from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
 
 from random import random
 
 from bokeh.layouts import column, row
-from bokeh.models import Button, Toggle, ColumnDataSource, Range1d, DataRange1d, Legend
+from bokeh.models import Button, Toggle, ColumnDataSource, Range1d, DataRange1d, LinearAxis, Legend
 from bokeh.palettes import Category20
 from bokeh.plotting import figure, curdoc
 from bokeh.server.callbacks import PeriodicCallback
@@ -63,7 +64,7 @@ cursor = db.cursor()
 dbsource = ColumnDataSource({name: [] for name in dblabels} | {'time': []})
 
 fig = figure(
-    width=500,
+    width=800,
     # x_range=(10, 30),
     x_axis_label="Temperature [ºC]",
     y_axis_label="Time [UTC]",
@@ -99,13 +100,13 @@ def push_callback():
     global last_time
     # print(f"it feels like I've been clicked {i} times...")
 
-    print("querying...")
+    # print("querying...")
     data = cursor.execute("SELECT * FROM thermistors WHERE unixtime_ms > :last_time ORDER BY unixtime_ms ASC LIMIT 30", {"last_time": last_time}).fetchall()
 
     i = i + 1
 
     if len(data) == 0:
-        print("got nothin")
+        # print("got nothin")
         return
 
     new_data = dict()
@@ -125,10 +126,11 @@ def push_callback():
     # update the latest time for next query
     last_time = max(new_data['unixtime_ms'])
 
-    # print(f"before update: {len(dbsource.data['unixtime_ms'])}")
     dbsource.stream(new_data, rollover=500)
-    # print(f"after update: {len(dbsource.data['unixtime_ms'])}")
-    # fig.y_range = Range1d(min(dbsource.data['time']), max(dbsource.data['time']))
+
+    # fig.extra_y_ranges = {"local": Range1d(
+    #     start=min(new_data['time']).astimezone(ZoneInfo("localtime")), end=max(new_data['time']).astimezone(ZoneInfo("localtime"))
+    # )}
 
 def autoscale_callback():
     # fig.y_range = DataRange1d()

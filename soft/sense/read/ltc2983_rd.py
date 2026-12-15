@@ -255,7 +255,7 @@ if __name__ == "__main__":
                 # print(results)
                 time.sleep(0.1)
                 k += 1
-                print(wormth(k % 7, 7), end='\r')
+                # print(wormth(k % 7, 7), end='\r')
 
         results.sort(key=lambda x: x.wire)
         meas = [r.temperature for r in results]
