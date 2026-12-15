@@ -1,15 +1,21 @@
-import time
+import time, math
 
 import datetime
+
+import sqlite3
 
 import spidev
 from gpiozero import DigitalOutputDevice
 
 f_MAX = 1_000_000 # MHz
+measure_period = 5 # s
+dbwr_period = 10 # s
 
 sense_ch = [4, 6, 8, 10, 12, 14, 16, 18, 20]
 
 datefmt = "%d %b %Y %H:%M:%S.%f"
+
+dbpath = "/home/spacephysics/thermovac/data/tvac.db"
 
 lookup_wire = {
     0: {
@@ -35,6 +41,12 @@ lookup_wire = {
         4: 15
     }
 }
+
+def wormth(k, w):
+    s = 'o'*(w - 1)
+    out = s[:k] + 'O' + s[k:]
+    return out
+
 
 class TemperatureResult:
     def __init__(self, chip: int, channel: int, raw: bytes):
@@ -166,17 +178,94 @@ def poll(spi, channel):
     v = spi.xfer2(msg_arr)
     return v[3:]
 
+def db_open():
+    db = sqlite3.connect(dbpath, timeout=10)
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA synchronous=NORMAL")
+    db.executescript("""
+                          CREATE TABLE IF NOT EXISTS thermistors (
+                              unixtime_ms INTEGER PRIMARY KEY,
+                              measure7 REAL,
+                              measure8 REAL,
+                              measure9 REAL,
+                              measure10 REAL,
+                              measure11 REAL,
+                              measure12 REAL,
+                              measure13 REAL,
+                              measure14 REAL,
+                              measure15 REAL,
+                              measure16 REAL,
+                              measure17 REAL,
+                              measure18 REAL,
+                              measure19 REAL,
+                              measure20 REAL,
+                              measure21 REAL,
+                              measure22 REAL,
+                              measure23 REAL,
+                              measure24 REAL,
+                              flag7 INTEGER,
+                              flag8 INTEGER,
+                              flag9 INTEGER,
+                              flag10 INTEGER,
+                              flag11 INTEGER,
+                              flag12 INTEGER,
+                              flag13 INTEGER,
+                              flag14 INTEGER,
+                              flag15 INTEGER,
+                              flag16 INTEGER,
+                              flag17 INTEGER,
+                              flag18 INTEGER,
+                              flag19 INTEGER,
+                              flag20 INTEGER,
+                              flag21 INTEGER,
+                              flag22 INTEGER,
+                              flag23 INTEGER,
+                              flag24 INTEGER
+                          ) WITHOUT ROWID;
+                      """)
+    db.commit()
+    return db
+
+def push(db, time_ms, measurements: list[float], flags: list[int]):
+    buffer = [time_ms, *measurements, *flags]
+    db.execute("INSERT OR REPLACE INTO thermistors VALUES (" + "?, "*36 + "?)", buffer)
+    # db.commit()
+
 
 if __name__ == "__main__":
+    db = db_open()
     spi0, spi1, adc_cs = setup()
 
+    t_sample = time.time()
+    t_flush = 0
+
+    print("reading...")
+    k = 0
     while True:
-        print("Again!")
+        t_sample = time.time()
+        t_sample_ms = math.floor(1000*t_sample)
+
+        results = []
         for s, spi in enumerate([spi0, spi1]):
             for k in sense_ch:
                 # start conversion
                 value = poll(spi, k)
                 # print(f"got: {value}")
-                result = TemperatureResult(s, k, value)
-                print(result)
+                results.append(TemperatureResult(s, k, value))
+                # print(results)
                 time.sleep(0.1)
+                k += 1
+                print(wormth(k % 7, 7), end='\r')
+
+        results.sort(key=lambda x: x.wire)
+        meas = [r.temperature for r in results]
+        flag = [r.flag for r in results]
+
+        push(db, t_sample_ms, meas, flag)
+
+        t_done = time.time()
+        if t_done - t_flush > dbwr_period:
+            db.commit()
+            t_flush = t_done
+
+        time.sleep(max(0.0, t_done - time.time()))
